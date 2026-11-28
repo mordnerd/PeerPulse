@@ -125,7 +125,7 @@ public final class SchedulingDAO implements SchedulingRepository {
                 FROM sessions s
                 JOIN users u ON u.id = s.mentor_id
                 LEFT JOIN courses c ON c.id = s.course_id
-                WHERE s.mentor_id = ?
+                WHERE s.mentor_id = ? AND s.status <> 'CANCELLED'
                 ORDER BY s.start_time DESC, s.id DESC
                 """;
         try (Connection c = connect(); PreparedStatement s = c.prepareStatement(sql)) {
@@ -189,6 +189,13 @@ public final class SchedulingDAO implements SchedulingRepository {
                 // For a given mentee, forbid any overlap with their other active bookings.
                 if (menteeHasConflict(c, menteeId, start, end)) {
                     throw new IllegalArgumentException("You already have a booking that overlaps this session.");
+                }
+                // A cancelled booking still occupies the unique (session, mentee) pair.
+                try (PreparedStatement s = c.prepareStatement(
+                        "DELETE FROM bookings WHERE session_id=? AND mentee_id=? AND status='CANCELLED'")) {
+                    s.setInt(1, sessionId);
+                    s.setInt(2, menteeId);
+                    s.executeUpdate();
                 }
                 int bookingId;
                 try (PreparedStatement s = c.prepareStatement(

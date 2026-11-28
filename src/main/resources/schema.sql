@@ -34,9 +34,10 @@ CREATE TABLE IF NOT EXISTS sessions (
                                         mentor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     course_id INTEGER REFERENCES courses(id),
     start_time TEXT NOT NULL,
-    duration_min INTEGER NOT NULL DEFAULT 60,
+    end_time TEXT NOT NULL,
     location TEXT,
-    status TEXT NOT NULL DEFAULT 'OPEN'
+    status TEXT NOT NULL DEFAULT 'AVAILABLE'
+        CHECK (status IN ('AVAILABLE', 'BOOKED', 'COMPLETED', 'CANCELLED'))
     );
 
 CREATE TABLE IF NOT EXISTS bookings (
